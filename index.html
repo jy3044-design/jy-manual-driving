@@ -1,0 +1,1631 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CN7 & K5 스마트 수동주행·연비 매뉴얼</title>
+  <style>
+    /* ==========================================================================
+       1. CSS 변수 및 디자인 토큰 (오토모티브 다크 클러스터 테마)
+       ========================================================================== */
+    :root {
+      --bg-body: #090d16;
+      --bg-app: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-hover: #263349;
+      --bg-elevated: #0b1120;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-active: rgba(56, 189, 248, 0.5);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      /* 차량별 포인트 컬러 /
+      --accent-cn7: #38bdf8;       / 현대/아반떼 스카이 블루 /
+      --accent-cn7-bg: rgba(56, 189, 248, 0.14);
+      --accent-k5: #f59e0b;        / 기아 K5 앰버 골드 */
+      --accent-k5-bg: rgba(245, 158, 11, 0.14);
+
+      /* 상태 시맨틱 컬러 */
+      --status-eco: #10b981;
+      --status-eco-bg: rgba(16, 185, 129, 0.15);
+      --status-power: #3b82f6;
+      --status-power-bg: rgba(59, 130, 246, 0.15);
+      --status-lug: #f97316;
+      --status-lug-bg: rgba(249, 115, 22, 0.15);
+      --status-redline: #ef4444;
+      --status-redline-bg: rgba(239, 68, 68, 0.18);
+
+      --current-accent: var(--accent-cn7);
+      --current-accent-bg: var(--accent-cn7-bg);
+
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 8px 24px -4px rgba(0, 0, 0, 0.45);
+    }
+
+    /* K5 선택 시 테마 변수 오버라이드 */
+    body.theme-k5 {
+      --current-accent: var(--accent-k5);
+      --current-accent-bg: var(--accent-k5-bg);
+      --border-active: rgba(245, 158, 11, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-primary);
+      line-height: 1.55;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 스마트폰 세로 화면 최적화 컨테이너 (최대 480px) */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      background-color: var(--bg-app);
+      min-height: 100vh;
+      padding-bottom: 48px;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.7);
+      position: relative;
+    }
+
+    /* ==========================================================================
+       2. 상단 스티키 헤더 & 차량 스위처
+       ========================================================================== */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 16px 14px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .app-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .region-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* 차량 선택 토글 스위처 (엄지 터치 친화적 높이 48px) */
+    .car-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-elevated);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .car-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 10px 8px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 50px;
+    }
+
+    .car-btn .car-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .car-btn .car-spec {
+      font-size: 11px;
+      opacity: 0.85;
+    }
+
+    .car-btn.active[data-car="cn7"] {
+      background: var(--accent-cn7-bg);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+    }
+    .car-btn.active[data-car="cn7"] .car-name {
+      color: var(--accent-cn7);
+    }
+
+    .car-btn.active[data-car="k5"] {
+      background: var(--accent-k5-bg);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fef3c7;
+    }
+    .car-btn.active[data-car="k5"] .car-name {
+      color: var(--accent-k5);
+    }
+
+    /* ==========================================================================
+       3. 메인 컨텐츠 레이아웃 & 섹션 공통
+       ========================================================================== */
+    .main-content {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.25s ease;
+    }
+
+    /* ==========================================================================
+       4. 차량별 메커니즘 요약 배너
+       ========================================================================== */
+    .mech-banner {
+      border-color: var(--border-active);
+      background: linear-gradient(145deg, var(--bg-card) 0%, #131c31 100%);
+    }
+
+    .mech-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .mech-icon-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: var(--current-accent-bg);
+      color: var(--current-accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid var(--border-active);
+    }
+
+    .mech-title-group h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--current-accent);
+      margin-bottom: 2px;
+    }
+
+    .mech-title-group p {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .mech-specs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(9, 13, 22, 0.55);
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .mech-row {
+      display: flex;
+      gap: 8px;
+      font-size: 13px;
+      align-items: flex-start;
+    }
+
+    .mech-label {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--current-accent-bg);
+      color: var(--current-accent);
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+
+    .mech-text {
+      color: #e2e8f0;
+      font-size: 13px;
+      line-height: 1.48;
+    }
+
+    .mech-text strong {
+      color: var(--current-accent);
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       5. 상황별 퀵 필터 칩 & 실전 시나리오 카드
+       ========================================================================== /
+    .filter-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none; / Firefox /
+    }
+    .filter-scroll::-webkit-scrollbar {
+      display: none; / Chrome/Safari */
+    }
+
+    .filter-chip {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      min-height: 38px;
+    }
+
+    .filter-chip.active {
+      background: var(--current-accent);
+      color: #090d16;
+      border-color: var(--current-accent);
+      font-weight: 700;
+    }
+
+    .scenario-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .scenario-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      transition: transform 0.15s ease;
+    }
+
+    .scenario-card.hidden {
+      display: none;
+    }
+
+    .sc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .sc-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.15);
+      color: #cbd5e1;
+    }
+
+    .sc-gear-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--current-accent-bg);
+      color: var(--current-accent);
+      border: 1px solid var(--border-active);
+    }
+
+    .sc-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .sc-location {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 13px;
+      color: #e2e8f0;
+      background: rgba(15, 23, 42, 0.65);
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+    }
+
+    .step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--current-accent-bg);
+      color: var(--current-accent);
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .sc-tip {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+
+    .sc-tip strong {
+      color: var(--status-eco);
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       6. 인터랙티브 RPM & 연비 효율 시뮬레이터
+       ========================================================================== */
+    .sim-card {
+      background: linear-gradient(180deg, #162033 0%, #0f172a 100%);
+      border: 1px solid var(--border-active);
+    }
+
+    .cluster-display {
+      background: #070b14;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .cluster-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .metric-box {
+      background: rgba(30, 41, 59, 0.55);
+      padding: 8px 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .metric-label {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .metric-val {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .metric-unit {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-left: 1px;
+    }
+
+    /* RPM 바 게이지 */
+    .rpm-bar-wrap {
+      margin-bottom: 10px;
+    }
+
+    .rpm-bar-track {
+      width: 100%;
+      height: 14px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .rpm-bar-fill {
+      height: 100%;
+      width: 30%;
+      border-radius: 999px;
+      transition: width 0.2s ease, background-color 0.2s ease;
+      background-color: var(--status-eco);
+    }
+
+    .rpm-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      padding: 0 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 시뮬레이터 상태 피드백 박스 */
+    .sim-status-box {
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .sim-status-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sim-status-box.state-eco {
+      background: var(--status-eco-bg);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #d1fae5;
+    }
+    .sim-status-box.state-eco .sim-status-title { color: #34d399; }
+
+    .sim-status-box.state-power {
+      background: var(--status-power-bg);
+      border-color: rgba(59, 130, 246, 0.45);
+      color: #dbeafe;
+    }
+    .sim-status-box.state-power .sim-status-title { color: #60a5fa; }
+
+    .sim-status-box.state-lug {
+      background: var(--status-lug-bg);
+      border-color: rgba(249, 115, 22, 0.45);
+      color: #ffedd5;
+    }
+    .sim-status-box.state-lug .sim-status-title { color: #fb923c; }
+
+    .sim-status-box.state-redline {
+      background: var(--status-redline-bg);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fee2e2;
+    }
+    .sim-status-box.state-redline .sim-status-title { color: #f87171; }
+
+    /* 컨트롤 슬라이더 & 기어 버튼 */
+    .control-group {
+      margin-bottom: 14px;
+    }
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .speed-presets {
+      display: flex;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .preset-btn:active {
+      background: var(--current-accent-bg);
+      color: var(--current-accent);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--current-accent);
+      cursor: pointer;
+      border: 3px solid #090d16;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .gear-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .gear-btn {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      height: 44px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .gear-btn.active {
+      background: var(--current-accent);
+      color: #090d16;
+      border-color: var(--current-accent);
+      box-shadow: 0 0 14px var(--current-accent-bg);
+    }
+
+    /* ==========================================================================
+       7. 핵심 연비 드라이빙 & 안전 체크리스트
+       ========================================================================== */
+    .checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .check-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+      cursor: pointer;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .check-item.checked {
+      opacity: 0.62;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .check-box {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: all 0.15s ease;
+    }
+
+    .check-item.checked .check-box {
+      background: var(--status-eco);
+      border-color: var(--status-eco);
+      color: #090d16;
+    }
+
+    .check-content h4 {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+    }
+
+    .check-item.checked .check-content h4 {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .check-content p {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* ==========================================================================
+       8. 긴 내리막길 전용 가이드 (속도별 단수·RPM 표 & 4단계 조작 요령)
+       ========================================================================== */
+    .downhill-table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: rgba(9, 13, 22, 0.6);
+      margin-bottom: 14px;
+    }
+
+    .downhill-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 12.5px;
+    }
+
+    .downhill-table th {
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-secondary);
+      font-weight: 700;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    .downhill-table td {
+      padding: 10px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      color: #e2e8f0;
+      vertical-align: middle;
+    }
+
+    .downhill-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .dh-speed {
+      font-weight: 700;
+      color: var(--text-primary);
+      display: block;
+    }
+
+    .dh-road {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .dh-gear-pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--current-accent-bg);
+      color: var(--current-accent);
+      font-weight: 800;
+      font-size: 12px;
+      white-space: nowrap;
+      border: 1px solid var(--border-active);
+    }
+
+    .dh-rpm {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--status-eco);
+      white-space: nowrap;
+    }
+
+    .golden-rule-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .rule-box {
+      padding: 10px 11px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .rule-box.rule-high {
+      background: var(--status-redline-bg);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fee2e2;
+    }
+
+    .rule-box.rule-high strong {
+      color: #f87171;
+      display: block;
+      margin-bottom: 2px;
+      font-size: 12.5px;
+    }
+
+    .rule-box.rule-low {
+      background: var(--status-eco-bg);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #d1fae5;
+    }
+
+    .rule-box.rule-low strong {
+      color: #34d399;
+      display: block;
+      margin-bottom: 2px;
+      font-size: 12.5px;
+    }
+
+    .dh-steps-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 12px 16px 0;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body class="theme-cn7">
+  <div class="app-shell">
+    <!-- ======================================================================
+         1. 상단 스티키 헤더 & 차량 스위처
+         ====================================================================== -->
+    <header class="sticky-header">
+      <div class="header-top">
+        <div class="app-title">
+          <!-- 스티어링/기어 아이콘 -->
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--current-accent);">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="2"></circle>
+            <path d="M12 3v7"></path>
+            <path d="M4.2 16.5L10.2 13"></path>
+            <path d="M19.8 16.5L13.8 13"></path>
+          </svg>
+          <span>수동모드 · 연비 실전 매뉴얼</span>
+        </div>
+        <span class="region-badge">경기남부 · 가솔린</span>
+      </div>
+
+      <!-- 차량 선택 스위처 -->
+      <div class="car-switcher" role="tablist" aria-label="차량 선택">
+        <button type="button" class="car-btn active" data-car="cn7" role="tab" aria-selected="true">
+          <span class="car-name">아반떼 CN7</span>
+          <span class="car-spec">1.6 가솔린 · IVT 기어노브</span>
+        </button>
+        <button type="button" class="car-btn" data-car="k5" role="tab" aria-selected="false">
+          <span class="car-name">K5 DL3</span>
+          <span class="car-spec">가솔린 · 다이얼 SBW · 패들</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ====================================================================
+           4. 실전 수동 주행 가이드 (필터 칩 최상단 배치 → 긴 내리막길 → 상황별 시나리오)
+           ==================================================================== -->
+      <section aria-label="실전 수동 주행 가이드">
+        <div class="section-header">
+          <h3 class="section-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--current-accent);">
+              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+              <line x1="9" y1="3" x2="9" y2="18"></line>
+              <line x1="15" y1="6" x2="15" y2="21"></line>
+            </svg>
+            실전 수동 주행 가이드
+          </h3>
+          <span class="section-sub">내리막 우선 · 상황별</span>
+        </div>
+
+        <!-- 4-1. 시뮬레이터 바로 아래 퀵 필터 태그 (#전체부터 표시) -->
+        <div class="filter-scroll" role="tablist" aria-label="주행 상황 필터" style="margin-bottom: 12px;">
+          <button type="button" class="filter-chip active" data-filter="all">#전체</button>
+          <button type="button" class="filter-chip" data-filter="simulator">#속도별시뮬레이터</button>
+          <button type="button" class="filter-chip" data-filter="downhill">#내리막/급커브</button>
+          <button type="button" class="filter-chip" data-filter="snow">#눈길2단출발</button>
+          <button type="button" class="filter-chip" data-filter="highway">#고속도로추월</button>
+          <button type="button" class="filter-chip" data-filter="city">#시내/연비주행</button>
+        </div>
+
+        <!-- 4-1-1. 속도별 수동주행 실시간 시뮬레이터 -->
+        <div class="card sim-card" id="simulatorMasterCard" style="margin-bottom: 14px;">
+          <div class="sc-header" style="margin-bottom: 10px;">
+            <span class="sc-tag" id="simCarTag" style="background: var(--current-accent-bg); color: var(--current-accent);">CN7 IVT 기준</span>
+            <span class="sc-gear-badge" id="gearHintText">가상 8단 스텝 시프트</span>
+          </div>
+          <h4 class="sc-title" style="margin-bottom: 12px;">속도별 수동주행 · RPM 시뮬레이터</h4>
+
+          <div class="cluster-display">
+            <div class="cluster-metrics">
+              <div class="metric-box">
+                <div class="metric-label">주행 속도</div>
+                <div class="metric-val"><span id="dispSpeed">60</span><span class="metric-unit">km/h</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">기어 단수</div>
+                <div class="metric-val"><span id="dispGear">5</span><span class="metric-unit">단</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">예상 RPM</div>
+                <div class="metric-val"><span id="dispRpm">1,590</span></div>
+              </div>
+            </div>
+
+            <div class="rpm-bar-wrap">
+              <div class="rpm-bar-track">
+                <div class="rpm-bar-fill" id="rpmBarFill"></div>
+              </div>
+              <div class="rpm-ticks">
+                <span>0</span>
+                <span>1.5k(연비)</span>
+                <span>3k(힘/제동)</span>
+                <span>5k+</span>
+              </div>
+            </div>
+
+            <div class="sim-status-box state-eco" id="simStatusBox">
+              <div class="sim-status-title" id="simStatusTitle">✅ 연비 최적 항속 골든존</div>
+              <div id="simStatusDesc">항속 주행에 이상적인 RPM입니다.</div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <span>속도 조절 (km/h)</span>
+              <div class="speed-presets">
+                <button type="button" class="preset-btn" data-speed="0">정차</button>
+                <button type="button" class="preset-btn" data-speed="40">40</button>
+                <button type="button" class="preset-btn" data-speed="60">60</button>
+                <button type="button" class="preset-btn" data-speed="80">80</button>
+                <button type="button" class="preset-btn" data-speed="100">100</button>
+              </div>
+            </div>
+            <input type="range" id="speedSlider" min="0" max="130" step="5" value="60" aria-label="주행 속도 슬라이더" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <span>수동 기어 단수 선택 (1~8단)</span>
+            </div>
+            <div class="gear-grid">
+              <button type="button" class="gear-btn" data-gear="1">1단</button>
+              <button type="button" class="gear-btn" data-gear="2">2단</button>
+              <button type="button" class="gear-btn" data-gear="3">3단</button>
+              <button type="button" class="gear-btn" data-gear="4">4단</button>
+              <button type="button" class="gear-btn active" data-gear="5">5단</button>
+              <button type="button" class="gear-btn" data-gear="6">6단</button>
+              <button type="button" class="gear-btn" data-gear="7">7단</button>
+              <button type="button" class="gear-btn" data-gear="8">8단</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-2. 긴 내리막길 엔진 브레이크 & 퓨얼 컷 집중 가이드 -->
+        <div class="card" id="downhillMasterCard" style="margin-bottom: 14px; border-color: var(--border-active);">
+          <div class="sc-header" style="margin-bottom: 10px;">
+            <span class="sc-tag" style="background: var(--current-accent-bg); color: var(--current-accent);">핵심 1순위 · 긴 내리막길</span>
+            <span class="sc-gear-badge">차량보호 + 연비 0</span>
+          </div>
+          <h4 class="sc-title" style="margin-bottom: 12px;">긴 내리막길 속도별 권장 단수 · RPM 표</h4>
+
+          <!-- 속도별 적정 단수 및 RPM 가이드표 -->
+          <div class="downhill-table-wrap">
+            <table class="downhill-table">
+              <thead>
+                <tr>
+                  <th>내리막 속도</th>
+                  <th>권장 단수</th>
+                  <th>목표 RPM</th>
+                  <th>연비 · 제동 효과</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span class="dh-speed">90~110 km/h</span>
+                    <span class="dh-road">고속도로 내리막</span>
+                  </td>
+                  <td><span class="dh-gear-pill">5단 ~ 6단</span></td>
+                  <td><span class="dh-rpm">2,200~2,800</span></td>
+                  <td>퓨얼 컷 + 완만 감속</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="dh-speed">60~80 km/h</span>
+                    <span class="dh-road">고속화도로·국도</span>
+                  </td>
+                  <td><span class="dh-gear-pill">4단</span></td>
+                  <td><span class="dh-rpm">2,300~3,000</span></td>
+                  <td>최적 엔진브레이크·연비</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="dh-speed">40~60 km/h</span>
+                    <span class="dh-road">일반 언덕·고개</span>
+                  </td>
+                  <td><span class="dh-gear-pill">3단</span></td>
+                  <td><span class="dh-rpm">2,200~3,100</span></td>
+                  <td>안정적 정속 유지</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="dh-speed">20~40 km/h</span>
+                    <span class="dh-road">급경사·지하주차장</span>
+                  </td>
+                  <td><span class="dh-gear-pill">2단</span></td>
+                  <td><span class="dh-rpm">2,000~3,200</span></td>
+                  <td>강력 제동·밀림 방지</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 퓨얼 컷 & 엔진 보호 골든룰 -->
+          <div class="golden-rule-grid">
+            <div class="rule-box rule-high">
+              <strong>⚠️ 상한선: 3,500 RPM 초과 시</strong>
+              엔진 소음이 커지면 풋브레이크를 살짝 밟아 속도를 낮춰 차를 보호하세요.
+            </div>
+            <div class="rule-box rule-low">
+              <strong>⛽ 하한선: 1,500 RPM 이하 시</strong>
+              연료가 다시 분사(퓨얼 컷 해제)되니 1단 더 내려 2,000 이상을 유지하세요.
+            </div>
+          </div>
+
+          <!-- 순차적 조작 순서 4단계 (차량별 동적 안내) -->
+          <div class="dh-steps-title">
+            <span>내리막길 순차적 조작 4단계</span>
+          </div>
+          <ul class="step-list" id="downhillStepsList">
+            <!-- JS에서 선택 차량에 맞춰 동적 렌더링 -->
+          </ul>
+        </div>
+
+        <!-- 4-3. 시나리오 카드 컨테이너 (JS 동적 렌더링) -->
+        <div class="scenario-list" id="scenarioList"></div>
+      </section>
+
+      <!-- ====================================================================
+           5. 연비 극대화 & 안전 주행 핵심 체크리스트
+           ==================================================================== -->
+      <section aria-label="연비 및 안전 핵심 원칙">
+        <div class="section-header">
+          <h3 class="section-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--status-eco);">
+              <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+            연비 운전 & 변속기 보호 핵심 원칙
+          </h3>
+          <span class="section-sub">터치하여 체크</span>
+        </div>
+
+        <div class="checklist" id="checklistContainer">
+          <div class="check-item" role="checkbox" aria-checked="false" tabindex="0">
+            <div class="check-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+            <div class="check-content">
+              <h4>1. 퓨얼 컷(Fuel Cut) 적극 활용하기</h4>
+              <p>내리막이나 신호 감속 시 기어 단수를 유지한 채 <strong>가속 페달에서 완전히 발을 떼면</strong> 연료 분사가 0이 됩니다. (약 1,200~1,300 RPM 이하로 떨어지기 전까지 유지)</p>
+            </div>
+          </div>
+
+          <div class="check-item" role="checkbox" aria-checked="false" tabindex="0">
+            <div class="check-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+            <div class="check-content">
+              <h4>2. '고단 저속(노킹)'의 함정 피하기</h4>
+              <p>연비를 아끼려고 시속 40km/h에서 6~7단을 억지로 유지하면 엔진 진동과 부하가 커져 오히려 연료 분사량이 늘어나고 엔진에 무리가 갑니다.</p>
+            </div>
+          </div>
+
+          <div class="check-item" role="checkbox" aria-checked="false" tabindex="0">
+            <div class="check-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+            <div class="check-content">
+              <h4>3. 아반떼 CN7은 평소 ECO/SMART 모드가 최고 연비</h4>
+              <p>IVT 무단변속기는 컴퓨터가 최적 기어비를 연속 제어하므로, 평지 연비 주행은 자동 모드에 맡기고 <strong>내리막·언덕·눈길</strong>에서만 수동(S) 모드를 쓰세요.</p>
+            </div>
+          </div>
+
+          <div class="check-item" role="checkbox" aria-checked="false" tabindex="0">
+            <div class="check-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+            <div class="check-content">
+              <h4>4. TCU 보호 로직 믿고 과감히 활용하기</h4>
+              <p>2종 자동 차량은 변속 실수를 해도 시동이 꺼지거나 엔진이 과회전(레드존)되지 않도록 차량 컴퓨터(TCU)가 자동으로 단수를 보호·보정해 줍니다.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer-note">
+        안전 운전을 위해 차량 정차 중 또는 동승자 확인 시 열람해 주세요.<br />
+        아반떼 CN7(IVT) & K5 DL3(8AT) 가솔린 모델 기준 가이드
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       데이터 모델: 차량별 메커니즘 및 상황별 실전 시나리오
+       ========================================================================== */
+    const VEHICLE_DATA = {
+      cn7: {
+        name: "아반떼 CN7 (1.6 가솔린 IVT)",
+        subtitle: "스마트스트림 IVT 무단변속기 · 부츠형 기어 노브",
+        gearHint: "가상 8단 스텝 시프트",
+        simTag: "CN7 IVT 기준",
+        iconSvg: `
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="3" width="12" height="18" rx="4"></rect>
+            <path d="M12 7v10"></path>
+            <path d="M9 12h6"></path>
+            <circle cx="12" cy="7" r="1.5" fill="currentColor"></circle>
+          </svg>
+        `,
+        specs: [
+          {
+            label: "변속 구조",
+            text: "실제 기어가 아닌 풀리·벨트 기반 <strong>IVT 무단변속기</strong>를 전자적으로 8단처럼 끊어주는 <strong>가상 8단 수동 모드</strong>입니다."
+          },
+          {
+            label: "진입/복귀",
+            text: "주행 중 기어 노브를 <strong>D에서 왼쪽(운전석)으로 밀면 S모드</strong> 진입 후 앞(<strong>+</strong>)·뒤(<strong>-</strong>)로 변속합니다. 복귀 시 다시 <strong>D(오른쪽)</strong>로 밉니다."
+          },
+          {
+            label: "연비 핵심",
+            text: "평지 연비는 <strong>자동(ECO/SMART)</strong>이 가장 우수합니다. 수동 모드는 <strong>내리막 엔진브레이크·언덕 고정·눈길 출발</strong>에 집중하세요."
+          }
+        ],
+        scenarios: [
+          {
+            category: "downhill",
+            tag: "내리막 · 급커브",
+            gearBadge: "S모드 3단 → 2단",
+            title: "긴 내리막 및 급커브 엔진 브레이크",
+            location: "광교산로 · 용인 고개길 · 지하주차장 경사로",
+            steps: [
+              "내리막 진입 전 브레이크로 속도를 먼저 줄인 뒤 기어 노브를 <strong>왼쪽(S모드)</strong>으로 밉니다.",
+              "기어 노브를 뒤(<strong>-</strong>)로 1~2회 당겨 <strong>3단 또는 2단</strong>으로 내립니다. (RPM이 2,500~3,500 수준으로 올라가며 감속됨)",
+              "가속 페달에서 발을 떼면 <strong>퓨얼 컷(연료 차단)</strong>과 함께 브레이크 패드 마모 없이 안정적으로 커브를 통과합니다."
+            ],
+            tip: "내리막 끝 평지 진입 시 기어 노브를 오른쪽(D)으로 밀어 즉시 연비 주행으로 복귀하세요."
+          },
+          {
+            category: "snow",
+            tag: "눈길 · 빙판길",
+            gearBadge: "정차 후 S모드 2단",
+            title: "눈길·살얼음판 미끄럼 방지 2단 출발",
+            location: "겨울철 경기 남부 이면도로 · 아파트 경사 출구",
+            steps: [
+              "브레이크를 밟고 완전히 정차한 상태에서 기어 노브를 <strong>왼쪽(S모드)</strong>으로 밉니다.",
+              "기어 노브를 앞(<strong>+</strong>)으로 한 번 밀어 계기판에 <strong>'2'단</strong>이 표시되는지 확인합니다.",
+              "브레이크에서 발을 떼고 가속 페달을 아주 부드럽게 밟아 헛바퀴(휠 스핀) 없이 출발합니다."
+            ],
+            tip: "1단은 구동 토크가 강해 빙판에서 바퀴가 헛돌기 쉽습니다. 2단 출발 후 안정되면 D로 복귀하세요."
+          },
+          {
+            category: "highway",
+            tag: "고속화도로 · 추월",
+            gearBadge: "S모드 5~6단 킥다운",
+            title: "고속도로 합류 및 추월 가속 준비",
+            location: "영동 · 경부 · 용인서울고속도로 합류 구간",
+            steps: [
+              "추월 또는 합류 1~2초 전 기어 노브를 <strong>왼쪽(S모드)</strong>으로 밀고 뒤(<strong>-</strong>)로 1~2단 내립니다.",
+              "가상 기어비가 낮아지며 엔진 RPM이 <strong>2,800~3,500 구간</strong>에 미리 대기해 가속 페달 반응이 즉각적으로 바뀝니다.",
+              "추월 완료 후 목표 속도에 도달하면 기어 노브를 <strong>오른쪽(D)</strong>으로 밀어 IVT 항속 연비 모드로 전환합니다."
+            ],
+            tip: "IVT는 급가속 시 순간 고회전이 발생하므로 미리 S모드로 단수를 준비하면 훨씬 부드럽고 경제적입니다."
+          },
+          {
+            category: "city",
+            tag: "시내 정체 · 오르막",
+            gearBadge: "S모드 2~3단 고정",
+            title: "도심 가다 서다 정체 & 연속 오르막",
+            location: "수원 · 성남 · 용인 출퇴근 정체 및 언덕길",
+            steps: [
+              "시속 15~30km/h 서행 정체 구간에서 울컥거림이 심할 때 <strong>S모드 2단</strong>으로 고정하면 불필요한 변속 충격이 사라집니다.",
+              "긴 오르막에서는 <strong>3~4단</strong>으로 고정해 변속기가 오르막 중간에 자꾸 고단으로 올렸다 내리는(헌팅) 현상을 방지합니다.",
+              "정체가 풀리고 시속 40km/h 이상 흐름이 원활해지면 <strong>D모드</strong>로 복귀합니다."
+            ],
+            tip: "평지 정체에서는 D모드 + 오토홀드(적용 트림) 조합이 연비와 피로도 면에서 가장 유리합니다."
+          }
+        ]
+      },
+
+      k5: {
+        name: "K5 DL3 (가솔린 8단 자동 · SBW)",
+        subtitle: "유성기어 8단 자동변속기 · 다이얼식 기어 + 패들 시프트",
+        gearHint: "실제 8단 자동변속기",
+        simTag: "K5 8AT 기준",
+        iconSvg: `
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M8 12h8"></path>
+            <path d="M12 8v8"></path>
+            <path d="M5 7l-2 2 2 2"></path>
+            <path d="M19 7l2 2-2 2"></path>
+          </svg>
+        `,
+        specs: [
+          {
+            label: "변속 구조",
+            text: "실제 기어가 맞물리는 <strong>8단 자동변속기</strong>와 다이얼식 전자 변속기(SBW)가 탑재되어 직결감이 뛰어납니다."
+          },
+          {
+            label: "진입/복귀",
+            text: "D 주행 중 스티어링 휠 뒤 <strong>패들 시프트(- / +)</strong>를 당기면 즉시 수동 개입! <strong>우측(+) 패들을 2초간 길게 당기거나</strong> 일정 시간 항속 시 D로 자동 복귀합니다."
+          },
+          {
+            label: "연비 핵심",
+            text: "가속 후 패들(<strong>+</strong>)로 <strong>조기 시프트 업(1,800~2,100 RPM)</strong>을 유도하면 8단 항속 구간에 빠르게 진입해 연비가 크게 향상됩니다."
+          }
+        ],
+        scenarios: [
+          {
+            category: "downhill",
+            tag: "내리막 · 급커브",
+            gearBadge: "좌측(-) 패들 2~3단",
+            title: "긴 내리막 및 급커브 패들 엔진 브레이크",
+            location: "광교산로 · 용인 고개길 · 고속도로 내리막 IC",
+            steps: [
+              "다이얼을 만질 필요 없이 핸들을 잡은 채 <strong>왼쪽(-) 패들 시프트</strong>를 1~2회 당겨 3단 또는 2단으로 내립니다.",
+              "8단 자동변속기의 직결감 덕분에 가속 페달을 떼면 즉각적인 엔진 브레이크와 <strong>퓨얼 컷</strong>이 작동합니다.",
+              "커브 탈출 후 평지가 나오면 <strong>오른쪽(+) 패들을 2초 이상 길게 당겨</strong> 일반 D모드로 복귀합니다."
+            ],
+            tip: "내리막에서 브레이크를 계속 밟지 않고 패들(-) 한 번만 당겨도 속도가 일정하게 억제됩니다."
+          },
+          {
+            category: "snow",
+            tag: "눈길 · 빙판길",
+            gearBadge: "정차 후 우측(+) 패들 2단",
+            title: "눈길·살얼음판 미끄럼 방지 2단 출발",
+            location: "겨울철 경기 남부 이면도로 · 경사 주차장 출구",
+            steps: [
+              "브레이크를 밟아 완전히 정차한 상태에서 다이얼은 <strong>D</strong>에 둡니다.",
+              "핸들 오른쪽의 <strong>(+) 패들 시프트</strong>를 한 번 당기면 계기판이 <strong>D1 → 2단</strong>으로 즉시 변경됩니다.",
+              "브레이크를 떼고 엑셀을 살며시 밟아 바퀴 헛돌림 없이 부드럽게 출발합니다."
+            ],
+            tip: "미끄러운 길에서 감속할 때도 브레이크 급제동 대신 왼쪽(-) 패들을 한 단씩 당겨주면 차체 자세가 안정됩니다."
+          },
+          {
+            category: "highway",
+            tag: "고속화도로 · 추월",
+            gearBadge: "좌측(-) 패들 1~2회 다운",
+            title: "고속화도로 추월 & 항속 조기 고단 변속",
+            location: "영동 · 경부 · 용서고속도로 주행 구간",
+            steps: [
+              "추월 전 <strong>왼쪽(-) 패들</strong>을 1~2회 당겨 8단 → 6단으로 미리 내리면 터보/가솔린 출력 밴드에 즉시 진입합니다.",
+              "추월 완료 후 원하는 순항 속도에 도달하면 <strong>오른쪽(+) 패들</strong>을 당겨 7~8단으로 빠르게 올려줍니다.",
+              "일정 속도로 항속 주행하면 수 초 뒤 차량이 알아서 <strong>D모드로 자동 복귀</strong>합니다."
+            ],
+            tip: "K5는 패들 시프트만 당겨도 일시 수동 모드가 되므로 고속도로에서 시선 분산 없이 연비와 추월을 모두 챙길 수 있습니다."
+          },
+          {
+            category: "city",
+            tag: "시내 정체 · 연비주행",
+            gearBadge: "우측(+) 패들 조기 업시프트",
+            title: "시내 정체 울컥거림 방지 & 연비 조기 변속",
+            location: "수원 · 성남 · 용인 도심 간선도로",
+            steps: [
+              "시속 50~60km/h 도심 도로에서 가속 후 RPM이 2,000 부근일 때 <strong>오른쪽(+) 패들</strong>을 당겨 5~6단으로 일찍 올려줍니다.",
+              "신호 대기로 감속할 때는 가속 페달을 미리 떼어 <strong>퓨얼 컷</strong> 상태로 타력 주행합니다.",
+              "가다 서다 정체가 극심할 때는 <strong>2단 고정</strong>으로 저속 울컥거림을 줄일 수 있습니다."
+            ],
+            tip: "속도가 45km/h 미만인데 6~7단까지 무리하게 올리면 엔진 부하(저속 노킹)가 생기니 RPM 1,400 이상을 유지하세요."
+          }
+        ]
+      }
+    };
+
+    /* ==========================================================================
+       상태 관리 변수
+       ========================================================================== */
+    let currentCar = "cn7";
+    let currentFilter = "all";
+    let simSpeed = 60;
+    let simGear = 5;
+
+    /* ==========================================================================
+       DOM 요소 참조
+       ========================================================================== */
+    const bodyEl = document.body;
+    const carBtns = document.querySelectorAll(".car-btn");
+    const mechBannerEl = document.getElementById("mechBanner");
+    const scenarioListEl = document.getElementById("scenarioList");
+    const downhillStepsListEl = document.getElementById("downhillStepsList");
+    const filterChips = document.querySelectorAll(".filter-chip");
+
+    // 시뮬레이터 DOM
+    const simCarTagEl = document.getElementById("simCarTag");
+    const gearHintTextEl = document.getElementById("gearHintText");
+    const dispSpeedEl = document.getElementById("dispSpeed");
+    const dispGearEl = document.getElementById("dispGear");
+    const dispRpmEl = document.getElementById("dispRpm");
+    const rpmBarFillEl = document.getElementById("rpmBarFill");
+    const simStatusBoxEl = document.getElementById("simStatusBox");
+    const simStatusTitleEl = document.getElementById("simStatusTitle");
+    const simStatusDescEl = document.getElementById("simStatusDesc");
+    const speedSliderEl = document.getElementById("speedSlider");
+    const presetBtns = document.querySelectorAll(".preset-btn");
+    const gearBtns = document.querySelectorAll(".gear-btn");
+
+    /* ==========================================================================
+       렌더링 함수 1: 차량별 메커니즘 배너
+       ========================================================================== */
+    function renderMechanismBanner() {
+      const data = VEHICLE_DATA[currentCar];
+      const specsHtml = data.specs
+        .map(
+          (item) => `
+          <div class="mech-row">
+            <span class="mech-label">${item.label}</span>
+            <span class="mech-text">${item.text}</span>
+          </div>
+        `
+        )
+        .join("");
+
+      mechBannerEl.innerHTML = `
+        <div class="mech-top">
+          <div class="mech-icon-box">${data.iconSvg}</div>
+          <div class="mech-title-group">
+            <h2>${data.name}</h2>
+            <p>${data.subtitle}</p>
+          </div>
+        </div>
+        <div class="mech-specs">${specsHtml}</div>
+      `;
+    }
+
+    /* ==========================================================================
+       렌더링 함수 2: 상황별 실전 시나리오 카드
+       ========================================================================== */
+    function renderScenarios() {
+      const scenarios = VEHICLE_DATA[currentCar].scenarios;
+
+      scenarioListEl.innerHTML = scenarios
+        .map((sc) => {
+          const isVisible = currentFilter === "all" || sc.category === currentFilter;
+          const stepsHtml = sc.steps
+            .map(
+              (step, idx) => `
+              <li class="step-item">
+                <span class="step-num">${idx + 1}</span>
+                <span>${step}</span>
+              </li>
+            `
+            )
+            .join("");
+
+          return `
+            <article class="scenario-card ${isVisible ? "" : "hidden"}" data-category="${sc.category}">
+              <div class="sc-header">
+                <span class="sc-tag">${sc.tag}</span>
+                <span class="sc-gear-badge">${sc.gearBadge}</span>
+              </div>
+              <h4 class="sc-title">${sc.title}</h4>
+              <div class="sc-location">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <span>${sc.location}</span>
+              </div>
+              <ul class="step-list">${stepsHtml}</ul>
+              <div class="sc-tip">
+                <strong>💡 연비·안전 팁:</strong>
+                <span>${sc.tip}</span>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    /* ==========================================================================
+       렌더링 함수 2-2: 긴 내리막길 순차적 조작 4단계 (차량별 맞춤)
+       ========================================================================== */
+    function renderDownhillSteps() {
+      const stepsCn7 = [
+        "<strong>가속 페달에서 발 떼기:</strong> 내리막 진입 직전 엑셀을 완전히 떼어 연료 분사량 '0'(퓨얼 컷)을 시작합니다.",
+        "<strong>1단씩 순차 다운시프트:</strong> 기어 노브를 왼쪽(<strong>S</strong>)으로 밀고 뒤(<strong>-</strong>)로 한 번씩 당겨 속도에 맞는 단수로 내립니다. (한 번에 여러 단 내리기 금지)",
+        "<strong>급경사 시 풋브레이크 병행:</strong> 속도가 계속 붙으면 풋브레이크를 2~3초간 짧고 강하게 밟아 속도를 먼저 줄인 뒤 1단 더 내립니다.",
+        "<strong>평지 진입 후 D모드 복귀:</strong> 내리막이 끝나 속도가 줄어들면 기어 노브를 오른쪽(<strong>D</strong>)으로 밀어 연비 항속 모드로 복귀합니다."
+      ];
+
+      const stepsK5 = [
+        "<strong>가속 페달에서 발 떼기:</strong> 내리막 진입 직전 엑셀을 완전히 떼어 연료 분사량 '0'(퓨얼 컷)을 시작합니다.",
+        "<strong>1단씩 순차 다운시프트:</strong> 핸들 뒤 <strong>왼쪽(-) 패들</strong>을 한 번씩 당겨 RPM 상승을 확인하며 속도에 맞는 단수로 내립니다.",
+        "<strong>급경사 시 풋브레이크 병행:</strong> 경사가 심해 속도가 계속 올라가면 풋브레이크를 2~3초 짧게 밟아 속도를 줄인 뒤 패들(-)을 한 번 더 당깁니다.",
+        "<strong>평지 진입 후 D모드 복귀:</strong> 내리막이 끝나 평지에 들어서면 <strong>오른쪽(+) 패들을 2초 이상 길게 당겨</strong> 즉시 D모드로 복귀합니다."
+      ];
+
+      const steps = currentCar === "cn7" ? stepsCn7 : stepsK5;
+      downhillStepsListEl.innerHTML = steps
+        .map(
+          (step, idx) => `
+          <li class="step-item">
+            <span class="step-num">${idx + 1}</span>
+            <span>${step}</span>
+          </li>
+        `
+        )
+        .join("");
+    }
+
+    /* ==========================================================================
+       시뮬레이터 로직: 속도 + 기어 단수 + 차량 기어비 기반 RPM 및 상태 계산
+       ========================================================================== */
+    function updateSimulator() {
+      // 아반떼 CN7(1.6 IVT 가상8단) vs K5 DL3(8단 자동) 현실적인 기어비 계수
+      const gearFactorsCn7 = [0, 98, 58, 41, 32, 26.5, 22.5, 19.5, 17.2];
+      const gearFactorsK5  = [0, 95, 55, 39, 30.5, 25, 21, 18.2, 16.0];
+
+      const factors = currentCar === "cn7" ? gearFactorsCn7 : gearFactorsK5;
+      let calculatedRpm = Math.round(simSpeed * factors[simGear]);
+
+      // 아이들링 최소 RPM 보정 (정차 시 약 750 RPM)
+      if (simSpeed === 0) {
+        calculatedRpm = 750;
+      } else if (calculatedRpm < 850) {
+        calculatedRpm = 850;
+      }
+
+      // UI 텍스트 업데이트
+      dispSpeedEl.textContent = simSpeed;
+      dispGearEl.textContent = simGear;
+      dispRpmEl.textContent = calculatedRpm.toLocaleString();
+
+      // RPM 바 게이지 퍼센트 (최대 6500 RPM 기준)
+      const pct = Math.min(100, Math.max(8, (calculatedRpm / 6500) * 100));
+      rpmBarFillEl.style.width = pct + "%";
+
+      // 주행 상태 진단 로직
+      simStatusBoxEl.className = "sim-status-box";
+
+      if (simSpeed === 0) {
+        if (simGear === 2) {
+          simStatusBoxEl.classList.add("state-eco");
+          rpmBarFillEl.style.backgroundColor = "var(--status-eco)";
+          simStatusTitleEl.textContent = "❄️ 눈길·빙판길 2단 출발 대기";
+          simStatusDescEl.textContent = "정차 상태에서 2단이 선택되었습니다. 빙판길 출발 시 바퀴 헛돌림을 줄여줍니다.";
+        } else if (simGear >= 3) {
+          simStatusBoxEl.classList.add("state-lug");
+          rpmBarFillEl.style.backgroundColor = "var(--status-lug)";
+          simStatusTitleEl.textContent = "⚙️ TCU 자동 단수 보정 구간";
+          simStatusDescEl.textContent = "정차 중에는 차량 컴퓨터(TCU)가 시동 꺼짐 방지를 위해 자동으로 1단 또는 2단으로 내려줍니다.";
+        } else {
+          simStatusBoxEl.classList.add("state-eco");
+          rpmBarFillEl.style.backgroundColor = "var(--status-eco)";
+          simStatusTitleEl.textContent = "🅿️ 정차 아이들링 (1단 출발 준비)";
+          simStatusDescEl.textContent = "일반적인 평지 출발 상태입니다. 출발 후 1,800~2,200 RPM 부근에서 변속하면 부드럽습니다.";
+        }
+      } else if (calculatedRpm >= 4800) {
+        simStatusBoxEl.classList.add("state-redline");
+        rpmBarFillEl.style.backgroundColor = "var(--status-redline)";
+        simStatusTitleEl.textContent = "🚨 고회전 경고 (연비 급감 · TCU 강제 변속)";
+        simStatusDescEl.textContent = `${simSpeed}km/h에서 ${simGear}단은 RPM이 너무 높습니다. 즉시 (+) 변속으로 단수를 올려주세요.`;
+      } else if (simSpeed >= 25 && calculatedRpm < 1300) {
+        simStatusBoxEl.classList.add("state-lug");
+        rpmBarFillEl.style.backgroundColor = "var(--status-lug)";
+        simStatusTitleEl.textContent = "⚠️ 엔진 부하 주의 (고단 저속 노킹 구간)";
+        simStatusDescEl.textContent = `${simSpeed}km/h에 ${simGear}단은 기어가 너무 높습니다. 엔진 진동과 연료 소모가 커지니 (-)로 1~2단 내리세요.`;
+      } else if (calculatedRpm >= 1450 && calculatedRpm <= 2300) {
+        simStatusBoxEl.classList.add("state-eco");
+        rpmBarFillEl.style.backgroundColor = "var(--status-eco)";
+        simStatusTitleEl.textContent = "✅ 연비 최적 항속 골든존";
+        simStatusDescEl.textContent =
+          currentCar === "cn7"
+            ? "항속 주행에 이상적인 RPM입니다. 평지에서는 D모드(ECO/SMART)로 복귀하면 연비가 더 좋아집니다."
+            : "8단 변속기의 효율이 극대화되는 최적의 연비 구간입니다. 가속 페달을 일정하게 유지하세요.";
+      } else if (calculatedRpm > 2300 && calculatedRpm < 4800) {
+        simStatusBoxEl.classList.add("state-power");
+        rpmBarFillEl.style.backgroundColor = "var(--status-power)";
+        simStatusTitleEl.textContent = "⚡ 추월 가속 & 엔진 브레이크 유효 구간";
+        simStatusDescEl.textContent =
+          "오르막 등판이나 고속도로 추월 시 힘이 잘 나오는 구간입니다. 내리막에서 가속 페달을 떼면 강한 엔진 브레이크와 퓨얼 컷이 작동합니다.";
+      } else {
+        simStatusBoxEl.classList.add("state-eco");
+        rpmBarFillEl.style.backgroundColor = "var(--status-eco)";
+        simStatusTitleEl.textContent = "🟢 저속 서행 · 정체 구간";
+        simStatusDescEl.textContent = "도심 서행 속도에 알맞은 단수입니다. 앞차와 간격을 유지하며 탄력 주행하세요.";
+      }
+    }
+
+    /* ==========================================================================
+       이벤트 리스너 바인딩
+       ========================================================================== */
+    // 1. 차량 스위처 전환
+    carBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const selected = btn.dataset.car;
+        if (selected === currentCar) return;
+
+        currentCar = selected;
+        bodyEl.className = `theme-${currentCar}`;
+
+        carBtns.forEach((b) => {
+          const isActive = b.dataset.car === currentCar;
+          b.classList.toggle("active", isActive);
+          b.setAttribute("aria-selected", isActive ? "true" : "false");
+        });
+
+        // 시뮬레이터 배지 업데이트
+        simCarTagEl.textContent = VEHICLE_DATA[currentCar].simTag;
+        gearHintTextEl.textContent = VEHICLE_DATA[currentCar].gearHint;
+
+        renderMechanismBanner();
+        renderScenarios();
+        renderDownhillSteps();
+        updateSimulator();
+      });
+    });
+
+    // 2. 상황별 퀵 필터 칩
+    const downhillMasterCardEl = document.getElementById("downhillMasterCard");
+    const simulatorMasterCardEl = document.getElementById("simulatorMasterCard");
+    filterChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        currentFilter = chip.dataset.filter;
+        filterChips.forEach((c) => c.classList.toggle("active", c === chip));
+        if (simulatorMasterCardEl) {
+          simulatorMasterCardEl.style.display =
+            currentFilter === "all" || currentFilter === "simulator" ? "block" : "none";
+        }
+        if (downhillMasterCardEl) {
+          downhillMasterCardEl.style.display =
+            currentFilter === "all" || currentFilter === "downhill" ? "block" : "none";
+        }
+        renderScenarios();
+      });
+    });
+
+    // 3. 시뮬레이터 속도 슬라이더 & 프리셋 버튼
+    speedSliderEl.addEventListener("input", (e) => {
+      simSpeed = parseInt(e.target.value, 10);
+      updateSimulator();
+    });
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        simSpeed = parseInt(btn.dataset.speed, 10);
+        speedSliderEl.value = simSpeed;
+        updateSimulator();
+      });
+    });
+
+    // 4. 시뮬레이터 기어 단수 버튼
+    gearBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        simGear = parseInt(btn.dataset.gear, 10);
+        gearBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        updateSimulator();
+      });
+    });
+
+    // 5. 체크리스트 인터랙션
+    document.querySelectorAll(".check-item").forEach((item) => {
+      const toggleCheck = () => {
+        const isChecked = item.classList.toggle("checked");
+        item.setAttribute("aria-checked", isChecked ? "true" : "false");
+      };
+      item.addEventListener("click", toggleCheck);
+      item.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleCheck();
+        }
+      });
+    });
+
+    /* ==========================================================================
+       초기 실행
+       ========================================================================== */
+    renderMechanismBanner();
+    renderScenarios();
+    renderDownhillSteps();
+    updateSimulator();
+  </script>
+</body>
+</html>
+```
